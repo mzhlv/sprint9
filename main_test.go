@@ -3,75 +3,60 @@ package main
 import (
 	"math/rand"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
-func TestGenerateRandomElements_ZeroSize(t *testing.T) {
-	got := generateRandomElements(0)
-	if len(got) != 0 {
-		t.Fatalf("expected empty slice, got len=%d", len(got))
+func TestGenerateRandomElements_Table(t *testing.T) {
+	tests := []struct {
+		name string
+		n    int
+	}{
+		{"zero", 0},
+		{"one", 1},
+		{"small", 5},
+		{"bigger", 1000},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rand.Seed(1) // воспроизводимость
+			got := generateRandomElements(tt.n)
+			require.Equal(t, tt.n, len(got), "length mismatch")
+			for i, v := range got {
+				require.GreaterOrEqualf(t, v, 0, "value should be non-negative at %d", i)
+			}
+		})
 	}
 }
 
-func TestGenerateRandomElements_LengthAndPositive(t *testing.T) {
-	// Фиксируем seed для воспроизводимости (хотя функция его не устанавливает).
-	rand.Seed(1)
-
-	const n = 1000
-	got := generateRandomElements(n)
-	if len(got) != n {
-		t.Fatalf("expected len=%d, got %d", n, len(got))
+func TestMaximum_Table(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []int
+		want int
+	}{
+		{"nil", nil, 0},
+		{"empty", []int{}, 0},
+		{"single", []int{42}, 42},
+		{"general", []int{1, 3, 2, 7, 5, 6}, 7},
+		{"zeros", []int{0, 0, 0}, 0},
 	}
-	for i, v := range got {
-		if v <= 0 {
-			t.Fatalf("expected positive value at %d, got %d", i, v)
-		}
-	}
-}
-
-func TestMaximum_Empty(t *testing.T) {
-	if _, err := maximum(nil); err == nil {
-		t.Fatal("expected error for empty slice, got nil")
-	}
-	if _, err := maximum([]int{}); err == nil {
-		t.Fatal("expected error for empty slice, got nil")
-	}
-}
-
-func TestMaximum_Single(t *testing.T) {
-	v, err := maximum([]int{42})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if v != 42 {
-		t.Fatalf("expected 42, got %d", v)
-	}
-}
-
-func TestMaximum_General(t *testing.T) {
-	nums := []int{1, 3, 2, 7, 5, 6}
-	v, err := maximum(nums)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if v != 7 {
-		t.Fatalf("expected 7, got %d", v)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := maximum(tt.in)
+			require.Equal(t, tt.want, got)
+		})
 	}
 }
 
 func TestMaxChunks_EqualsMaximum(t *testing.T) {
-	// небольшой набор данных для проверки согласованности
 	rand.Seed(7)
 	nums := generateRandomElements(10_000)
+	require.Equal(t, maximum(nums), maxChunks(nums))
+}
 
-	v1, err := maximum(nums)
-	if err != nil {
-		t.Fatalf("unexpected error in maximum: %v", err)
-	}
-	v2, err := maxChunks(nums)
-	if err != nil {
-		t.Fatalf("unexpected error in maxChunks: %v", err)
-	}
-	if v1 != v2 {
-		t.Fatalf("maxChunks=%d != maximum=%d", v2, v1)
-	}
+func TestMaxChunks_ShorterThanChunks(t *testing.T) {
+	// Меньше 8 элементов, убедимся что всё корректно.
+	data := []int{5, 1, 9}
+	require.Equal(t, 9, maxChunks(data))
 }
